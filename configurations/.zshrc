@@ -360,51 +360,67 @@ fi
 #------------------------------------------------------------
 # To reconnect to detached tmux sessions.
 function tx () {
-  WAIT_TIME=2
+    WAIT_TIME=2
 
-  if [ ! -z "$TMUX" ]
-  then
-     echo "Already inside tmux session."
-     return 
-  fi
-  
-  ERROR_MSG_1="no server running on"
-  ERROR_MSG_2="error connecting to"
+    ERROR_MSG_1="no server running on"
+    ERROR_MSG_2="error connecting to"
 
-  dettached_session_count=`tmux ls 2>&1 | grep -v attached | grep -v "${ERROR_MSG_1}" | grep -v "${ERROR_MSG_2}" | wc -l`
-  total_session_count=`tmux ls 2>&1 | grep -v "${ERROR_MSG_1}" | grep -v "${ERROR_MSG_2}" | wc -l`
+    detached_session_count=`tmux ls 2>&1 | grep -v attached | grep -v "${ERROR_MSG_1}" | grep -v "${ERROR_MSG_2}" | wc -l`
+    total_session_count=`tmux ls 2>&1 | grep -v "${ERROR_MSG_1}" | grep -v "${ERROR_MSG_2}" | wc -l`
 
-  if test ${total_session_count} -eq 1 && test "$1" = "attach" -o "$1" = "a" -o "$1" = "-a"
-  then
-     tmux attach
-     return
-  elif test ${total_session_count} -eq 0 -o ${dettached_session_count} -eq 0
-  then
-     echo "No existing Session in detached mode."
-     sleep $WAIT_TIME
-     tmux
-     return
-  elif test ${dettached_session_count} -eq 1
-  then
-     session_no=`tmux ls 2>&1 | grep -v attached | awk -F':' '{print $1;}'`
-     echo "One session in detached mode found. Attaching to session_no = ${session_no}"
-     sleep $WAIT_TIME
-     tmux attach -t ${session_no}
-     return
-  elif test ${dettached_session_count} -gt 1
-  then
-     echo "Following tmux sessions are dettached:"
-     tmux ls 2>&1 | grep -v attached | awk -F':' '{print "Session # " $1 "\t -> \t " $0;}'
-     echo
-     read -p "Please enter the session number to connect to: " session_no
-     if test "${session_no}" = ""
-     then
-        echo "Invalid entry."
+    if test "$1" = "help" -o "$1" = "h" -o "$1" = "-h"
+    then
+        echo " Usage: $0 [ attach | a | -a ] [ list | l | -l | ls ] [ help | h | -h ]"
         return
-     fi
-     tmux attach -t ${session_no}
-     return
-  fi
+
+    elif test "$1" = "list" -o "$1" = "l" -o "$1" = "-l" -o "$1" = "ls"
+    then
+        tmux ls
+        return
+
+    elif [ ! -z "$TMUX" ]
+    then
+        echo "Already inside tmux session."
+        return
+
+    elif test ${total_session_count} -eq 1 && test "$1" = "attach" -o "$1" = "a" -o "$1" = "-a"
+    then
+        tmux attach
+        return
+
+    elif test ${total_session_count} -eq 0 -o ${detached_session_count} -eq 0
+    then
+        echo "No existing Session in detached mode."
+        sleep $WAIT_TIME
+        tmux new-session -A -s 0
+        return
+
+    elif test ${detached_session_count} -eq 1
+    then
+        session_no=`tmux ls 2>&1 | grep -v attached | awk -F':' '{print $1;}'`
+        echo "One session in detached mode found. Attaching to session_no = ${session_no}"
+        sleep $WAIT_TIME
+        tmux attach -t ${session_no}
+        return
+
+    elif test ${detached_session_count} -gt 1
+    then
+        echo "Following tmux sessions are detached:"
+        tmux ls 2>&1 | grep -v attached | awk -F':' '{print "Session # " $1 "\t -> \t " $0;}'
+
+        echo
+        echo -n "Please enter the session number to connect to: "
+        read session_no
+
+        if test "${session_no}" = ""
+        then
+            echo "Invalid entry."
+            return
+        fi
+
+        tmux attach -t ${session_no}
+        return
+    fi
 }
 
 # START brew bash completion
